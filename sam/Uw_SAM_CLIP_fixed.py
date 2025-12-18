@@ -195,19 +195,19 @@ class EnDecoderModel(nn.Module):
 
 
         # B, C, H, W = fuse1.shape
-        # def process_layer(fuse, proj, fuse_conv):
-        #     B, C, H, W = fuse.shape
-        #     img_feats = fuse.permute(0, 2, 3, 1).reshape(B * H * W, C)
-        #     img_feats = proj(img_feats)
-        #     img_feats = img_feats / (img_feats.norm(dim=-1, keepdim=True) + 1e-6)
-        #     clip_mask = self.compute_spatial_alignment(img_feats, self.clip_text_features, B, H, W)
-        #     fuse = torch.cat([fuse, clip_mask], dim=1)
-        #     return fuse_conv(fuse)
-        #
-        # fuse1 = process_layer(fuse1, self.clip_projection1, self.fuse_conv1)
-        # fuse2 = process_layer(fuse2, self.clip_projection2, self.fuse_conv2)
-        # fuse3 = process_layer(fuse3, self.clip_projection3, self.fuse_conv3)
-        # fuse4 = process_layer(fuse4, self.clip_projection4, self.fuse_conv4)
+        def process_layer(fuse, proj, fuse_conv):
+            B, C, H, W = fuse.shape
+            img_feats = fuse.permute(0, 2, 3, 1).reshape(B * H * W, C)
+            img_feats = proj(img_feats)
+            img_feats = img_feats / (img_feats.norm(dim=-1, keepdim=True) + 1e-6)
+            clip_mask = self.compute_spatial_alignment(img_feats, self.clip_text_features, B, H, W)
+            fuse = torch.cat([fuse, clip_mask], dim=1)
+            return fuse_conv(fuse)
+        
+        fuse1 = process_layer(fuse1, self.clip_projection1, self.fuse_conv1)
+        fuse2 = process_layer(fuse2, self.clip_projection2, self.fuse_conv2)
+        fuse3 = process_layer(fuse3, self.clip_projection3, self.fuse_conv3)
+        fuse4 = process_layer(fuse4, self.clip_projection4, self.fuse_conv4)
 
         fused_list = [fuse1, fuse2, fuse3, fuse4]
         out = self.mlpdecoder(fused_list)
